@@ -1,0 +1,20 @@
+name: MyCiência - Irrigação (GitHub Actions fallback)
+on:
+  schedule:
+    - cron: "*/10 * * * *"  # a cada 10 min
+  workflow_dispatch:        # roda manual
+
+jobs:
+  irriga:
+    runs-on: ubuntu-latest
+    env:
+      WX_ENDPOINT: ${{ secrets.WX_ENDPOINT }}
+      OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+      LAT_LON: ${{ secrets.LAT_LON }}
+      SOLO_SECO: ${{ secrets.SOLO_SECO }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r worker/requirements.txt
+      - run: python worker/irriga.py

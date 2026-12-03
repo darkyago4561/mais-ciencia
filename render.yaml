@@ -1,0 +1,58 @@
+# Render.com Blueprint - Deploy gratuito (Web Service + Background Worker)
+services:
+  # API principal
+  - type: web
+    name: myciencia-api
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r server/requirements.txt"
+    startCommand: "uvicorn server.main:app --host 0.0.0.0 --port $PORT"
+    envVars:
+      - key: DB_PATH
+        value: /var/data/irriga.db
+      - key: SELF_URL
+        fromService:
+          name: myciencia-api
+          type: web
+          property: url
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: gpt-4o-mini
+
+  # Worker de irrigação (cron a cada 10 min via Render Cron Jobs)
+  - type: cron
+    name: myciencia-irriga
+    runtime: python
+    plan: free
+    schedule: "*/10 * * * *"
+    buildCommand: "pip install -r worker/requirements.txt"
+    startCommand: "python worker/irriga.py"
+    envVars:
+      - key: WX_ENDPOINT
+        fromService:
+          name: myciencia-api
+          type: web
+          property: url
+      - key: OWM_API_KEY
+        sync: false
+      - key: LAT_LON
+        value: "-23.55,-46.63"
+      - key: SOLO_SECO
+        value: "2000"
+
+  # Bot Telegram (Background Worker - roda 24/7)
+  - type: worker
+    name: myciencia-bot
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r bot/requirements.txt"
+    startCommand: "python bot/telegram_bot.py"
+    envVars:
+      - key: TG_BOT_TOKEN
+        sync: false
+      - key: SELF_URL
+        fromService:
+          name: myciencia-api
+          type: web
+          property: url

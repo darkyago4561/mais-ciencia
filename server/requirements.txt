@@ -1,0 +1,7 @@
+# Server requirements
+fastapi==0.111.0
+uvicorn[standard]==0.30.6
+requests==2.32.3
+openai==1.35.15
+pydantic==2.8.2
+python-dotenv==1.0.1
