@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyCiência - Horta Escolar</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0b1220;
+  --card: #111a2e;
+  --card-border: #1e2d4a;
+  --fg: #e8edf5;
+  --muted: #8b9dc3;
+  --accent: #22d39e;
+  --accent-dim: #1aa87e;
+  --warn: #f5c542;
+  --danger: #ef476f;
+  --radius: 16px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.35);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+  padding: 24px;
+  line-height: 1.5;
+}
+.container { max-width: 1000px; margin: 0 auto; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+h1 { font-size: 1.75rem; font-weight: 700; background: linear-gradient(135deg, var(--accent), #3bd9c0); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.status-badge { padding: 6px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.status-badge.ok { background: rgba(34,211,158,0.15); color: var(--accent); border: 1px solid rgba(34,211,158,0.3); }
+.status-badge.warn { background: rgba(245,197,66,0.15); color: var(--warn); border: 1px solid rgba(245,197,66,0.3); }
+.status-badge.err { background: rgba(239,71,111,0.15); color: var(--danger); border: 1px solid rgba(239,71,111,0.3); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.card { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); transition: transform 0.2s, box-shadow 0.2s; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(0,0,0,0.45); }
+.card h2 { font-size: 0.85rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+.value { font-size: 2.5rem; font-weight: 700; letter-spacing: -0.02em; }
+.value.small { font-size: 1.5rem; }
+.unit { font-size: 0.85rem; color: var(--muted); font-weight: 500; margin-left: 4px; }
+.label { font-size: 0.75rem; color: var(--muted); margin-top: 8px; }
+.row { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--card-border); }
+.mini-chart { width: 100%; height: 60px; margin-top: 12px; }
+section { margin-bottom: 24px; }
+.section-title { font-size: 1rem; font-weight: 600; margin-bottom: 12px; color: var(--fg); }
+.chat-box { background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius); padding: 16px; min-height: 200px; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.msg { display: flex; gap: 10px; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.msg-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+.msg-bot .msg-avatar { background: linear-gradient(135deg, var(--accent), #3bd9c0); color: #0b1220; }
+.msg-user .msg-avatar { background: var(--card-border); color: var(--muted); }
+.msg-content { flex: 1; min-width: 0; }
+.msg-role { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.msg-text { font-size: 0.9rem; line-height: 1.5; }
+.msg-time { font-size: 0.65rem; color: var(--muted); margin-top: 4px; }
+.input-area { display: flex; gap: 10px; margin-top: 16px; }
+.input-area input { flex: 1; background: var(--bg); border: 1px solid var(--card-border); border-radius: 10px; padding: 12px 16px; color: var(--fg); font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+.input-area input:focus { border-color: var(--accent); }
+.input-area input::placeholder { color: var(--muted); }
+.btn { background: linear-gradient(135deg, var(--accent), var(--accent-dim)); color: #0b1220; border: none; border-radius: 10px; padding: 12px 24px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: transform 0.15s, box-shadow 0.2s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(34,211,158,0.4); }
+.btn:active { transform: translateY(0); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-secondary { background: var(--card-border); color: var(--fg); }
+.btn-secondary:hover { background: #2a3d5e; }
+.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-item { background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; }
+.history-time { color: var(--muted); font-size: 0.75rem; }
+.history-action { display: flex; gap: 8px; align-items: center; }
+.history-badge { padding: 2px 8px; border-radius: 6px; font-size: 0.65rem; font-weight: 600; }
+.history-badge.on { background: rgba(34,211,158,0.2); color: var(--accent); }
+.history-badge.off { background: rgba(239,71,111,0.2); color: var(--danger); }
+.loading { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--card-border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 8px; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.hidden { display: none !important; }
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--card); border: 1px solid var(--card-border); border-radius: 10px; padding: 12px 20px; box-shadow: var(--shadow); z-index: 100; animation: slideUp 0.3s ease; }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.toast.success { border-left: 4px solid var(--accent); }
+.toast.error { border-left: 4px solid var(--danger); }
+@media (max-width: 640px) {
+  body { padding: 16px; }
+  h1 { font-size: 1.4rem; }
+  .value { font-size: 2rem; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>MyCiência</h1>
+    <span id="connStatus" class="status-badge warn">Conectando...</span>
+  </header>
+
+  <div class="grid">
+    <article class="card">
+      <h2>Umidade do Solo</h2>
+      <div class="value" id="vSolo">--</div>
+      <div class="label">ADC 0–4095 · <span id="soloStatus">Aguardando…</span></div>
+      <canvas id="chartSolo" class="mini-chart"></canvas>
+    </article>
+    <article class="card">
+      <h2>Temperatura</h2>
+      <div class="value" id="vTemp">--<span class="unit">°C</span></div>
+      <div class="label">Última leitura</div>
+      <canvas id="chartTemp" class="mini-chart"></canvas>
+    </article>
+    <article class="card">
+      <h2>Pressão</h2>
+      <div class="value" id="vPress">--<span class="unit">hPa</span></div>
+      <div class="label">BMP280 / BME280</div>
+      <canvas id="chartPress" class="mini-chart"></canvas>
+    </article>
+    <article class="card">
+      <h2>Luminosidade</h2>
+      <div class="value" id="vLux">--<span class="unit">lux</span></div>
+      <div class="label">LDR (aprox.)</div>
+      <canvas id="chartLux" class="mini-chart"></canvas>
+    </article>
+    <article class="card">
+      <h2>Vento</h2>
+      <div class="value" id="vWind">--<span class="unit">m/s</span></div>
+      <div class="label">Anemômetro</div>
+    </article>
+    <article class="card">
+      <h2>Chuva</h2>
+      <div class="value" id="vRain">--<span class="unit">mm</span></div>
+      <div class="label">Pluviômetro</div>
+    </article>
+  </div>
+
+  <section>
+    <h3 class="section-title">Bomba de Irrigação</h3>
+    <div class="card" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;">
+      <div>
+        <div class="value small" id="pumpState">--</div>
+        <div class="label" id="pumpMotivo">Última decisão</div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="btnRefresh">Atualizar</button>
+        <button class="btn" id="btnIrrigarManual">Irrigar Agora (30s)</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <h4 style="font-size:0.8rem;color:var(--muted);margin-bottom:8px;">Histórico Recente</h4>
+      <div class="history-list" id="historyList">Carregando…</div>
+    </div>
+  </section>
+
+  <section>
+    <h3 class="section-title">Assistente MyCiência</h3>
+    <div class="chat-box" id="chatBox" role="log" aria-live="polite">
+      <div class="msg msg-bot">
+        <div class="msg-avatar">🌱</div>
+        <div class="msg-content">
+          <div class="msg-role">Assistente</div>
+          <div class="msg-text">Olá! Pergunte sobre o solo, chuva, bomba, temperatura…</div>
+          <div class="msg-time">Agora</div>
+        </div>
+      </div>
+    </div>
+    <div class="input-area">
+      <input type="text" id="chatInput" placeholder="Ex: Como está o solo? Vai chover hoje? A bomba ligou?" aria-label="Pergunta ao assistente">
+      <button class="btn" id="btnSend">Enviar</button>
+    </div>
+  </section>
+</div>
+
+<div id="toastContainer"></div>
+
+<script>
+// ────────────────── CONFIG ──────────────────
+const API = ''; // vazio = mesma origem; mude se API estiver em outro domínio
+const POLL_MS = 30000;
+const HISTORY_LIMIT = 20;
+const CHART_MAX_POINTS = 20;
+
+// ────────────────── STATE ──────────────────
+let charts = {};
+let soloHistory = [], tempHistory = [], pressHistory = [], luxHistory = [];
+
+// ────────────────── UTILS ──────────────────
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => document.querySelectorAll(sel);
+const fmtTime = (ts) => new Date(ts).toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
+const fmtDate = (ts) => new Date(ts).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+function showToast(msg, type='success') {
+  const container = $('#toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => { el.style.animation = 'slideUp 0.3s ease reverse'; setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+function setConnStatus(ok, msg) {
+  const el = $('#connStatus');
+  el.textContent = msg;
+  el.className = 'status-badge ' + (ok ? 'ok' : 'err');
+}
+
+function soloLabel(v) {
+  if (v > 2800) return '🔴 Muito seco';
+  if (v > 2000) return '🟡 Seco';
+  if (v > 1400) return '🟢 Úmido';
+  return '🔵 Encharcado';
+}
+
+// ────────────────── CHARTS ──────────────────
+function initChart(ctxId, label, color) {
+  const ctx = document.getElementById(ctxId).getContext('2d');
+  return new Chart(ctx, {
+    type: 'line',
+    data: { labels: [], datasets: [{ label, data: [], borderColor: color, backgroundColor: color + '33', tension: 0.3, pointRadius: 3, pointHoverRadius: 5, fill: true }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { display: false }, y: { display: true, grid: { color: '#1e2d4a' }, ticks: { color: '#8b9dc3', font: { size: 10 } } } },
+      interaction: { intersect: false, mode: 'index' },
+      animation: { duration: 300 }
+    }
+  });
+}
+
+function addChartPoint(chart, label, value) {
+  chart.data.labels.push(label);
+  chart.data.datasets[0].data.push(value);
+  if (chart.data.labels.length > CHART_MAX_POINTS) {
+    chart.data.labels.shift();
+    chart.data.datasets[0].data.shift();
+  }
+  chart.update('none');
+}
+
+// ────────────────── API CALLS ──────────────────
+async function api(path, options={}) {
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json', ...options.headers },
+    ...options
+  });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+  return res.json();
+}
+
+async function fetchUltima() {
+  const data = await api('/api/ultima');
+  $('#vSolo').textContent = data.solo;
+  $('#soloStatus').textContent = soloLabel(data.solo);
+  $('#vTemp').textContent = (data.temp ?? '--').toFixed(1);
+  $('#vPress').textContent = (data.press ?? '--').toFixed(1);
+  $('#vLux').textContent = data.lux ?? '--';
+  $('#vWind').textContent = (data.wind ?? '--').toFixed(1);
+  $('#vRain').textContent = (data.rain ?? '--').toFixed(1);
+  const now = fmtTime(data.ts);
+  addChartPoint(charts.solo, now, data.solo);
+  if (data.temp) addChartPoint(charts.temp, now, data.temp);
+  if (data.press) addChartPoint(charts.press, now, data.press);
+  if (data.lux) addChartPoint(charts.lux, now, data.lux);
+  setConnStatus(true, 'Conectado');
+  return data;
+}
+
+async function fetchResumo() {
+  try {
+    const data = await api('/api/resumo');
+    // poderia atualizar médias nos cards
+  } catch {}
+}
+
+async function fetchDecisoes() {
+  try {
+    // Como não há endpoint /api/historico, simulamos lendo do chat/logs
+    // Em produção, adicione GET /api/historico no backend
+  } catch {}
+}
+
+async function fetchHistory() {
+  // Placeholder: em produção, endpoint /api/historico
+  $('#historyList').innerHTML = '<div class="history-item"><span>Endpoint /api/historico não implementado no backend</span><span class="history-time">Adicione no server/main.py</span></div>';
+}
+
+// ────────────────── CHAT ──────────────────
+function addMessage(role, text, time=fmtTime(Date.now())) {
+  const box = $('#chatBox');
+  const div = document.createElement('div');
+  div.className = `msg msg-${role}`;
+  const avatar = role === 'bot' ? '🌱' : '👤';
+  const roleLabel = role === 'bot' ? 'Assistente' : 'Você';
+  div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div class="msg-content">
+      <div class="msg-role">${roleLabel}</div>
+      <div class="msg-text">${text}</div>
+      <div class="msg-time">${time}</div>
+    </div>
+  `;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendQuestion() {
+  const input = $('#chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  addMessage('user', text);
+  input.value = '';
+  const btn = $('#btnSend');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading"></span>Enviando…';
+  try {
+    const res = await api('/api/ask', { method: 'POST', body: JSON.stringify({ pergunta: text }) });
+    addMessage('bot', res.resposta || 'Sem resposta.');
+  } catch (e) {
+    addMessage('bot', '⚠️ Erro: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Enviar';
+  }
+}
+
+// ────────────────── BOMBA MANUAL ──────────────────
+async function irrigarManual() {
+  const btn = $('#btnIrrigarManual');
+  btn.disabled = true;
+  btn.textContent = 'Enviando…';
+  try {
+    // Simula decisão manual — backend precisaria de endpoint /api/irrigar-manual
+    // Por enquanto, só avisa
+    showToast('Endpoint manual não implementado no backend', 'error');
+  } catch (e) {
+    showToast('Erro: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Irrigar Agora (30s)';
+  }
+}
+
+// ────────────────── INIT ──────────────────
+async function init() {
+  charts.solo = initChart('chartSolo', 'Solo (ADC)', '#22d39e');
+  charts.temp = initChart('chartTemp', 'Temp (°C)', '#ef476f');
+  charts.press = initChart('chartPress', 'Pressão (hPa)', '#f5c542');
+  charts.lux = initChart('chartLux', 'Lux', '#3bd9c0');
+
+  $('#btnSend').addEventListener('click', sendQuestion);
+  $('#chatInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendQuestion(); });
+  $('#btnRefresh').addEventListener('click', () => { fetchUltima(); fetchResumo(); fetchHistory(); });
+  $('#btnIrrigarManual').addEventListener('click', irrigarManual);
+
+  // Primeira carga
+  try { await fetchUltima(); } catch { setConnStatus(false, 'Erro API'); }
+  await fetchResumo();
+  await fetchHistory();
+
+  // Polling
+  setInterval(async () => {
+    try { await fetchUltima(); } catch { setConnStatus(false, 'Desconectado'); }
+  }, POLL_MS);
+}
+
+init();
+</script>
+</body>
+</html>
